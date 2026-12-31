@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PRISM PULSE — Split the Light. Wake the Cores.</title>
+<meta name="description" content="A chromatic browser puzzle: split white light into red, green and blue, remix the colors, and wake every core. 12 handcrafted levels, zero downloads.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#eef2ff;--mut:#a5b4fc;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.14)}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+background:radial-gradient(900px 600px at 12% -5%,#312e81 0,transparent 55%),radial-gradient(900px 700px at 92% 105%,#831843 0,transparent 52%),radial-gradient(700px 500px at 85% 0%,#164e63 0,transparent 50%),#060714;
+display:flex;align-items:center;justify-content:center;padding:16px;overflow-x:hidden}
+.stars{position:fixed;inset:0;pointer-events:none;opacity:.55;background-image:radial-gradient(1.5px 1.5px at 12% 22%,#fff,transparent),radial-gradient(1px 1px at 78% 12%,#c4b5fd,transparent),radial-gradient(1.5px 1.5px at 64% 78%,#fff,transparent),radial-gradient(1px 1px at 30% 88%,#67e8f9,transparent),radial-gradient(1px 1px at 90% 55%,#f9a8d4,transparent),radial-gradient(1.5px 1.5px at 45% 40%,#fff,transparent)}
+.wrap{width:min(640px,100%);position:relative;z-index:1}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:10px}
+h1.logo{font-size:30px;margin:0;letter-spacing:.14em;line-height:1}
+h1.logo span{background:linear-gradient(90deg,#ff4d5e,#ffe93d,#3dff88,#2ee6ff,#ff3df0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lvlname{color:var(--mut);font-size:13px;margin-top:5px;letter-spacing:.04em}
+.hud{display:flex;gap:8px}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;text-align:center;min-width:74px}
+.pill b{display:block;font-size:17px;line-height:1.1}.pill small{color:var(--mut);text-transform:uppercase;letter-spacing:.09em;font-size:10px}
+.pill.warn b{color:#fda4af}
+#toast{min-height:40px;display:flex;align-items:center;background:rgba(0,0,0,.32);border-left:4px solid #e879f9;border-radius:12px;padding:8px 13px;line-height:1.4;font-size:14.5px;margin-bottom:10px}
+.boardCard{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:12px;backdrop-filter:blur(14px);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+canvas#board{width:100%;aspect-ratio:1;display:block;border-radius:18px;cursor:pointer;touch-action:manipulation}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+button{border:0;border-radius:999px;padding:11px 18px;font-weight:700;font-size:14.5px;cursor:pointer;background:#e0e7ff;color:#1e1b4b;transition:transform .12s,box-shadow .12s;font-family:inherit}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(129,140,248,.45)}
+button:active{transform:scale(.97)}
+button.ghost{background:transparent;color:#e0e7ff;border:1px solid rgba(255,255,255,.32)}
+button.primary{background:linear-gradient(90deg,#22d3ee,#a78bfa,#e879f9);color:#fff;font-size:17px;padding:14px 34px;box-shadow:0 10px 34px rgba(168,85,247,.5)}
+button.pulse{animation:btnpulse 1s infinite alternate}
+@keyframes btnpulse{from{box-shadow:0 0 0 0 rgba(232,121,249,.0)}to{box-shadow:0 0 0 5px rgba(232,121,249,.45)}}
+.foot{text-align:center;color:#7c86b8;font-size:12px;margin-top:12px;line-height:1.6}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,4,18,.72);backdrop-filter:blur(10px)}
+.overlay[hidden]{display:none}
+.sheet{width:min(560px,100%);max-height:92vh;overflow:auto;text-align:center;background:rgba(17,17,42,.88);border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:30px 28px;box-shadow:0 30px 90px rgba(0,0,0,.65)}
+.sheet h1{font-size:clamp(42px,9vw,64px);margin:6px 0 2px;letter-spacing:.1em;line-height:1.02}
+.sheet h1 span{background:linear-gradient(90deg,#ff4d5e,#ffe93d,#3dff88,#2ee6ff,#a78bfa,#ff3df0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tagline{color:#c7d2fe;font-size:16.5px;line-height:1.55;margin:10px auto 4px;max-width:440px}
+.sheet h2{margin:0 0 6px;font-size:30px}
+.prismArt{width:min(340px,80vw);margin:2px auto 0;display:block}
+.beamAnim{stroke-dasharray:7 9;animation:dash 1.1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-32}}
+.floaty{animation:floaty 3.2s ease-in-out infinite alternate;transform-origin:170px 88px}
+@keyframes floaty{from{transform:translateY(-4px) rotate(-1.2deg)}to{transform:translateY(5px) rotate(1.2deg)}}
+.lvlGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:18px 0 4px}
+.lvlBtn{background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);border-radius:16px;padding:11px 4px;font-size:13px;line-height:1.35}
+.lvlBtn b{font-size:18px;display:block}.lvlBtn .st{color:#fbbf24;letter-spacing:2px;font-size:12px}
+.lvlBtn.locked{opacity:.38;cursor:not-allowed}
+.legend{text-align:left;margin:14px auto;max-width:460px;line-height:1.5;font-size:14.5px;color:#dbe4ff}
+.legend div{display:flex;gap:11px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.legend .g{font-size:21px;width:34px;text-align:center;flex:none}
+.chip{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:800;font-size:12.5px;color:#111}
+.bigStars{font-size:52px;letter-spacing:10px;color:#3f3f5e;margin:8px 0}
+.bigStars .on{color:#fbbf24;text-shadow:0 0 24px rgba(251,191,36,.8);display:inline-block;animation:starpop .5s both}
+.bigStars .on:nth-child(2){animation-delay:.18s}.bigStars .on:nth-child(3){animation-delay:.36s}
+@keyframes starpop{from{transform:scale(.2) rotate(-40deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.statline{color:#c7d2fe;font-size:15.5px;line-height:1.7}
+.row{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.shake{animation:shake .4s}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media(max-width:520px){.pill{min-width:62px;padding:6px 9px}h1.logo{font-size:23px}button{padding:10px 14px}}
+</style></head><body>
+<div class="stars"></div>
+<main class="wrap" id="wrap">
+  <div class="top">
+    <div><h1 class="logo">PRISM <span>PULSE</span></h1><div class="lvlname" id="lvlname">Level 1 · First Light</div></div>
+    <div class="hud">
+      <div class="pill"><b id="cores">0/1</b><small>Cores</small></div>
+      <div class="pill" id="movesPill"><b id="moves">5</b><small>Moves</small></div>
+      <div class="pill"><b id="starsTot">★ 0</b><small>Stars</small></div>
+    </div>
+  </div>
+  <div id="toast">Tap a prism to flip it. Wake the white core.</div>
+  <section class="boardCard"><canvas id="board" width="1400" height="1400" aria-label="Prism Pulse game board"></canvas></section>
+  <div class="controls">
+    <button id="hintBtn" class="ghost">✦ Pulse Hint</button>
+    <button id="undoBtn" class="ghost">↩ Undo</button>
+    <button id="resetBtn" class="ghost">Reset</button>
+    <button id="levelsBtn" class="ghost">Levels</button>
+    <button id="howBtn" class="ghost">How to play</button>
+    <button id="soundBtn" class="ghost">Sound: on</button>
+  </div>
+  <p class="foot">Split white light into red · green · blue — then remix it.<br>A chromatic puzzle in one HTML file. No download, no account. Created with AI assistance for the Chroma Awards Game division.</p>
+</main>
+
+<div class="overlay" id="titleOv">
+  <div class="sheet">
+    <svg class="prismArt" viewBox="0 0 340 190" aria-hidden="true">
+      <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9" stop-opacity=".55"/><stop offset=".55" stop-color="#a78bfa" stop-opacity=".35"/><stop offset="1" stop-color="#f472b6" stop-opacity=".55"/></linearGradient></defs>
+      <line x1="4" y1="92" x2="138" y2="92" stroke="#fff" stroke-width="5" stroke-linecap="round" class="beamAnim"/>
+      <line x1="4" y1="92" x2="138" y2="92" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".22"/>
+      <g class="floaty"><polygon points="170,26 222,150 118,150" fill="url(#pg)" stroke="#e0e7ff" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="170,26 196,150 118,150" fill="#fff" opacity=".14"/></g>
+      <g stroke-linecap="round" class="beamAnim">
+        <line x1="196" y1="84" x2="336" y2="30" stroke="#ff4d5e" stroke-width="5"/>
+        <line x1="202" y1="98" x2="336" y2="72" stroke="#ffe93d" stroke-width="5"/>
+        <line x1="206" y1="110" x2="336" y2="112" stroke="#3dff88" stroke-width="5"/>
+        <line x1="204" y1="122" x2="336" y2="150" stroke="#2ee6ff" stroke-width="5"/>
+        <line x1="198" y1="134" x2="336" y2="184" stroke="#ff3df0" stroke-width="5"/>
+      </g>
+    </svg>
+    <h1>PRISM<br><span>PULSE</span></h1>
+    <p class="tagline"><b>Split the light. Remix the colors. Wake the cores.</b><br>Flip prisms to bend one white beam — disperse it into red, green &amp; blue, then recombine it into magenta, cyan, yellow… and white again.</p>
+    <div class="row"><button class="primary" id="beginBtn">▶ Begin</button><button class="ghost" id="titleHowBtn">How to play</button></div>
+    <div class="lvlGrid" id="lvlGrid"></div>
+    <p class="foot" id="titleStars">12 levels · about 12 minutes · headphones recommended 🎧</p>
+  </div>
+</div>
+
+<div class="overlay" id="howOv" hidden><div class="sheet">
+  <h2>How to play</h2>
+  <div class="legend">
+    <div><span class="g">☀</span><span>The sun fires one <b>white</b> beam. Guide it through every <b>◆ core</b> before your moves run out.</span></div>
+    <div><span class="g" style="color:#67e8f9">╱</span><span><b>Tap a glass prism</b> to flip it between ╱ and ╲. Each flip costs 1 move. Undo is free.</span></div>
+    <div><span class="g">△</span><span>A <b>splitter</b> disperses light: <span class="chip" style="background:#ff4d5e">RED turns left</span> <span class="chip" style="background:#3dff88">GREEN straight</span> <span class="chip" style="background:#3da9ff;color:#fff">BLUE turns right</span></span></div>
+    <div><span class="g">◆</span><span>A core wakes when <b>its colors arrive</b>: <span class="chip" style="background:#ff3df0">MAGENTA = R+B</span> <span class="chip" style="background:#2ee6ff">CYAN = G+B</span> <span class="chip" style="background:#ffe93d">YELLOW = R+G</span> <span class="chip" style="background:#fff">WHITE = R+G+B</span> Make beams cross on the core!</span></div>
+    <div><span class="g" style="color:#2ee6ff">▭</span><span>A <b>color filter</b> lets only its own colors through and swallows the rest.</span></div>
+    <div><span class="g" style="color:#fbbf24">╱</span><span><b>Gold prisms are locked</b> — route around them. <b>▦ shadow</b> blocks light completely.</span></div>
+    <div><span class="g">★</span><span>Solve in <b>par</b> moves for 3 stars. The <b>✦ Pulse Hint</b> asks the built-in solver for the next best flip.</span></div>
+  </div>
+  <div class="row"><button class="primary" id="howCloseBtn">Got it</button></div>
+</div></div>
+
+<div class="overlay" id="winOv" hidden><div class="sheet">
+  <h2 id="winTitle">Chord complete!</h2>
+  <div class="bigStars" id="winStars">★★★</div>
+  <p class="statline" id="winStats"></p>
+  <div class="row"><button class="primary" id="nextBtn">Next light →</button><button class="ghost" id="replayBtn">Replay</button><button class="ghost" id="winLevelsBtn">Levels</button></div>
+</div></div>
+
+<div class="overlay" id="failOv" hidden><div class="sheet">
+  <h2>🌑 The pulse faded…</h2>
+  <p class="statline" id="failStats">Out of moves, but the light remembers the way.</p>
+  <div class="row"><button class="primary" id="failUndoBtn">↩ Undo a flip</button><button class="ghost" id="failRetryBtn">Retry level</button><button class="ghost" id="failBoostBtn">+3 moves</button></div>
+</div></div>
+
+<script>
+"use strict";
+/* ============ data ============ */
+const N=7, CELL=100;
+const DIRS={E:[1,0],W:[-1,0],N:[0,-1],S:[0,1]};
+const LEFT={E:'N',N:'W',W:'S',S:'E'}, RIGHT={E:'S',S:'W',W:'N',N:'E'};
+const REFL={'/':{E:'N',N:'E',W:'S',S:'W'},'\\':{E:'S',S:'E',W:'N',N:'W'}};
+const MASK_COLOR={1:'#ff4d5e',2:'#3dff88',3:'#ffe93d',4:'#3da9ff',5:'#ff3df0',6:'#2ee6ff',7:'#ffffff'};
+const MASK_NAME={1:'Red',2:'Green',3:'Yellow',4:'Blue',5:'Magenta',6:'Cyan',7:'White'};
+/* mirrors:[x,y,initial,locked] cores:[x,y,mask] filters:[[x,y],mask] */
+const LEVELS=[
+/* difficulty curve: L1-2 teach flipping, L3 locked, L4 splitter, L5-6 filters,
+   L7-9 color mixing, L10 long serpentine, L11 double splitter, L12 grand convergence.
+   Par rises 1,2,2,2,2,2,3,4,4,4,5,5 and move slack tightens +4/+3/+2. */
+{name:"First Light",sub:"Tap a glass prism to flip it. Wake the white core.",source:[0,3,'E'],mirrors:[[4,3,'\\',0],[2,5,'/',0]],cores:[[4,1,7]],blocks:[[6,5],[1,1]],splitters:[],filters:[]},
+{name:"Two Notes",sub:"One beam, two cores. Plan the whole path before you flip.",source:[0,1,'E'],mirrors:[[2,1,'/',0],[2,5,'/',0],[5,2,'\\',0]],cores:[[2,3,7],[5,5,7]],blocks:[[4,3],[6,6],[0,5]],splitters:[],filters:[]},
+{name:"The Anchor",sub:"Gold prisms are locked. Route the beam around the anchor.",source:[0,6,'E'],mirrors:[[1,6,'\\',0],[1,1,'/',1],[5,1,'/',0],[3,4,'\\',0]],cores:[[1,3,7],[3,1,7],[5,4,7]],blocks:[[3,3],[6,3],[4,6]],splitters:[],filters:[]},
+{name:"Dispersion",sub:"A splitter disperses white light — red turns left, green goes straight, blue turns right.",source:[0,3,'E'],mirrors:[[3,1,'\\',0],[3,5,'/',0],[6,1,'/',0]],cores:[[5,1,1],[5,3,2],[5,5,4]],blocks:[[1,1],[1,5],[6,3]],splitters:[[3,3]],filters:[]},
+{name:"Half the Rainbow",sub:"A yellow filter eats the blue. Split what is left — red and green only.",source:[0,3,'E'],mirrors:[[3,1,'\\',0],[5,1,'/',0],[5,5,'\\',0],[3,5,'\\',1]],cores:[[1,3,7],[5,3,3],[4,1,1]],blocks:[[6,3],[0,0],[6,6]],splitters:[[3,3]],filters:[[[2,3],3]]},
+{name:"The Filter",sub:"A cyan filter lets only green + blue through. Then split what remains.",source:[0,1,'E'],mirrors:[[5,1,'/',0],[3,5,'/',0],[1,4,'\\',0]],cores:[[5,3,6],[3,3,4],[5,6,2]],blocks:[[0,4],[6,3],[2,6]],splitters:[[5,5]],filters:[[[2,1],6]]},
+{name:"White Reunion",sub:"Split the light apart — then bring every color home to white.",source:[0,3,'E'],mirrors:[[1,1,'/',1],[5,1,'/',0],[1,5,'/',0],[5,5,'\\',0],[3,6,'/',0]],cores:[[3,1,1],[3,5,4],[5,3,7]],blocks:[[6,1],[6,5],[0,6],[6,3]],splitters:[[1,3]],filters:[]},
+{name:"Crossing",sub:"Yellow = red + green. Cyan = green + blue. Share the green beam.",source:[0,3,'E'],mirrors:[[1,1,'\\',0],[3,1,'/',0],[1,5,'/',0],[5,5,'\\',0]],cores:[[3,3,3],[5,3,6]],blocks:[[6,1],[6,5],[3,6]],splitters:[[1,3]],filters:[]},
+{name:"Magenta",sub:"Magenta = red + blue. Make the two beams meet on one core.",source:[0,3,'E'],mirrors:[[2,1,'\\',0],[5,1,'/',0],[2,5,'/',0],[5,5,'\\',0]],cores:[[5,3,5]],blocks:[[4,3],[6,1],[6,5],[0,0]],splitters:[[2,3]],filters:[]},
+{name:"The Long Way Home",sub:"No shortcuts: one white beam, four cores, a locked gold prism. Plan every turn.",source:[0,6,'E'],mirrors:[[5,6,'\\',0],[5,4,'/',0],[1,4,'/',0],[1,1,'/',1],[4,1,'/',0]],cores:[[5,5,7],[3,4,7],[1,2,7],[4,3,7]],blocks:[[3,2],[6,3],[6,6]],splitters:[],filters:[]},
+{name:"Split Again",sub:"Recombine red and blue into magenta — then split the magenta beam a second time.",source:[0,3,'E'],mirrors:[[1,1,'\\',0],[1,5,'/',0],[4,1,'/',0],[4,5,'\\',0],[2,3,'/',0]],cores:[[6,3,5],[2,5,6],[3,1,1]],blocks:[[6,6],[0,0],[6,0]],splitters:[[1,3],[4,3]],filters:[]},
+{name:"Grand Convergence",sub:"Finale: red, green and blue must all arrive at once. Every flip counts.",source:[0,3,'E'],mirrors:[[2,1,'\\',0],[2,5,'/',0],[4,5,'\\',0],[6,3,'\\',0],[6,1,'/',0],[0,0,'/',1],[6,0,'\\',0]],cores:[[4,3,6],[4,1,7],[3,1,1]],blocks:[[6,6],[1,5]],splitters:[[2,3]],filters:[]}
+];
+/* ============ beam simulation ============ */
+function trace(L,orients){
+  const blocks=new Set(L.blocks.map(b=>b[0]+','+b[1]));
+  const splits=new Set(L.splitters.map(b=>b[0]+','+b[1]));
+  const filters=new Map(L.filters.map(f=>[f[0][0]+','+f[0][1],f[1]]));
+  const cellMask={},segs=[],visited=new Set();
+  const queue=[{x:L.source[0],y:L.source[1],d:L.source[2],mask:7,depth:0}];
+  while(queue.length){
+    let {x,y,d,mask,depth}=queue.shift();
+    while(true){
+      const vk=x+','+y+','+d+','+mask;
+      if(visited.has(vk))break;
+      visited.add(vk);
+      cellMask[x+','+y]=(cellMask[x+','+y]||0)|mask;
+      const dx=DIRS[d][0],dy=DIRS[d][1],nx=x+dx,ny=y+dy;
+      segs.push({x1:x,y1:y,x2:nx,y2:ny,mask,depth:depth++});
+      if(nx<0||nx>=N||ny<0||ny>=N)break;
+      x=nx;y=ny;const k=x+','+y;
+      if(blocks.has(k)){cellMask[k]=(cellMask[k]||0)|mask;break;}
+      if(filters.has(k)){mask&=filters.get(k);if(!mask)break;}
+      if(splits.has(k)){
+        cellMask[k]=(cellMask[k]||0)|mask;
+        if(mask&1)queue.push({x,y,d:LEFT[d],mask:1,depth});
+        if(mask&2)queue.push({x,y,d,mask:2,depth});
+        if(mask&4)queue.push({x,y,d:RIGHT[d],mask:4,depth});
+        break;
+      }
+      if(orients[k])d=REFL[orients[k]][d];
+    }
+  }
+  segs.sort((a,b)=>a.depth-b.depth);
+  const lit=L.cores.map(c=>(((cellMask[c[0]+','+c[1]]||0)&c[2])===c[2]));
+  return{segs,lit,cellMask};
+}
+/* solver: min flips from a given orientation state (exhaustive, <=6 flippables) */
+function solveFrom(L,orients){
+  const flips=L.mirrors.filter(m=>!m[3]).map(m=>m[0]+','+m[1]);
+  let best=null;
+  for(let bits=0;bits<(1<<flips.length);bits++){
+    const n=bits.toString(2).replace(/0/g,'').length;
+    if(best&&n>=best.n)continue;
+    const o=Object.assign({},orients);
+    flips.forEach((k,i)=>{if(bits>>i&1)o[k]=o[k]==='/'?'\\':'/';});
+    if(trace(L,o).lit.every(Boolean))best={n,bits,flips};
+  }
+  return best;
+}
+LEVELS.forEach((L,i)=>{
+  const o={};L.mirrors.forEach(m=>o[m[0]+','+m[1]]=m[2]);
+  L.par=solveFrom(L,o).n;
+  const slack=i<4?4:(i<8?3:2); /* early levels forgiving, finale tight */
+  L.limit=Math.max(5,L.par+slack);
+});
+/* ============ state ============ */
+const $=id=>document.getElementById(id);
+let li=0,orients={},movesUsed=0,hintUsed=false,boostUsed=false,won=false,started=false;
+let undoStack=[],particles=[],ripples=[],hintCell=null,hintUntil=0,beamStart=0,prevLit=[];
+let mirrorAnim={}; /* key -> {from,to,t0} angle degrees */
+let progress={stars:{},unlocked:1};
+try{const p=JSON.parse(localStorage.getItem('prism-pulse')||'null');if(p&&p.stars)progress=p;}catch(e){}
+function save(){try{localStorage.setItem('prism-pulse',JSON.stringify(progress));}catch(e){}}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* ============ audio ============ */
+let AC=null,master=null,soundOn=true,bgmStarted=false;
+/* Cheerful pixel chiptune BGM composed with Gemini 4 Neon (Antigravity):
+   G major, 140 BPM, G-Em-C-D four-bar loop, square lead + octave-jumping
+   triangle bass + bouncy noise drums. Replaces the slower Carbon version. */
+const BGM_BPM=140,BEAT=60/BGM_BPM,LOOP_BEATS=16;
+const NOTE_MIDI={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+function noteFreq(n){const m=/^([A-G]#?)(\d)$/.exec(n);return 440*Math.pow(2,((NOTE_MIDI[m[1]]+(+m[2]+1)*12)-69)/12);}
+/* [note|null(rest), beats] per bar */
+const BGM_MELODY=[
+  [['B4',.5],['D5',.5],['G5',.5],[null,.5],['E5',.5],['D5',.5],['B4',.5],['D5',.5]],
+  [['E5',.5],['B4',.5],['G5',.5],[null,.5],['F#5',.5],['E5',.5],['B4',.5],[null,.5]],
+  [['C5',.5],['E5',.5],['G5',.5],[null,.5],['A5',.5],['G5',.5],['E5',.5],['C5',.5]],
+  [['D5',.5],['F#5',.5],['A5',1],['F#5',.5],['D5',.5],['A4',.5],[null,.5]]];
+const BGM_BASS=[
+  [['G2',.5],['G3',.5],['G2',.5],['G3',.5],['D3',.5],['G3',.5],['G2',.5],['F#2',.5]],
+  [['E2',.5],['E3',.5],['E2',.5],['E3',.5],['B2',.5],['B3',.5],['E2',.5],['B2',.5]],
+  [['C3',.5],['C4',.5],['C3',.5],['C4',.5],['G2',.5],['G3',.5],['C3',.5],['C#3',.5]],
+  [['D3',.5],['D4',.5],['D3',.5],['D4',.5],['A2',.5],['A3',.5],['D3',.5],['A2',.5]]];
+const BGM_DRUMS='ptstptstptstpt.tptstptstptstptss'; /* 32 eighth-note steps: p=kick s=snare t=hat */
+function bgmEvents(track){const ev=[];track.forEach((bar,bi)=>{let t=bi*4;
+  bar.forEach(([n,d])=>{if(n)ev.push({at:t,note:n,dur:d});t+=d;});});return ev;}
+const BGM_LEAD=bgmEvents(BGM_MELODY),BGM_LOW=bgmEvents(BGM_BASS);
+function startBGM(){
+  if(bgmStarted||!AC)return;bgmStarted=true;
+  const leadFilter=AC.createBiquadFilter();leadFilter.type='lowpass';leadFilter.frequency.value=3400;
+  const leadGain=AC.createGain();leadGain.gain.value=.045;
+  leadFilter.connect(leadGain);leadGain.connect(master);
+  const echo=AC.createDelay(1);echo.delayTime.value=BEAT*.75;
+  const echoFb=AC.createGain();echoFb.gain.value=.25;
+  const echoWet=AC.createGain();echoWet.gain.value=.18;
+  leadGain.connect(echo);echo.connect(echoFb);echoFb.connect(echo);echo.connect(echoWet);echoWet.connect(master);
+  const noiseBuf=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate);
+  const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  function playNote(freq,t,dur,type,vol,dest){
+    const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=freq;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);
+    g.gain.setValueAtTime(vol,t+Math.max(.02,dur-.05));
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05);}
+  function playDrum(kind,t){
+    if(kind==='p'){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+      o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);
+      g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);
+      o.connect(g);g.connect(master);o.start(t);o.stop(t+.16);return;}
+    const src=AC.createBufferSource();src.buffer=noiseBuf;
+    const f=AC.createBiquadFilter(),g=AC.createGain();
+    if(kind==='s'){f.type='bandpass';f.frequency.value=1800;g.gain.setValueAtTime(.025,t);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.12);src.start(t);src.stop(t+.14);}
+    else{f.type='highpass';f.frequency.value=6000;g.gain.setValueAtTime(.012,t);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.04);src.start(t);src.stop(t+.05);}
+    src.connect(f);f.connect(g);g.connect(master);}
+  let loopStart=AC.currentTime+.06,scheduledUntil=0; /* beats scheduled in current loop */
+  function schedule(){
+    if(!soundOn)return;
+    if(loopStart+LOOP_BEATS*BEAT<AC.currentTime){loopStart=AC.currentTime+.06;scheduledUntil=0;}
+    const horizon=AC.currentTime+.3;
+    while(loopStart+scheduledUntil*BEAT<horizon){
+      const from=scheduledUntil,to=Math.min(LOOP_BEATS,from+2);
+      BGM_LEAD.forEach(e=>{if(e.at>=from&&e.at<to)
+        playNote(noteFreq(e.note),loopStart+e.at*BEAT,e.dur*BEAT*.92,'square',1,leadFilter);});
+      BGM_LOW.forEach(e=>{if(e.at>=from&&e.at<to)
+        playNote(noteFreq(e.note),loopStart+e.at*BEAT,e.dur*BEAT*.95,'triangle',.05,master);});
+      for(let s=from*2;s<to*2;s++){const k=BGM_DRUMS[s];if(k&&k!=='.')playDrum(k,loopStart+s*BEAT/2);}
+      scheduledUntil=to;
+      if(scheduledUntil>=LOOP_BEATS){loopStart+=LOOP_BEATS*BEAT;scheduledUntil=0;}
+    }
+  }
+  schedule();setInterval(schedule,120);
+}
+function audio(){
+  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){soundOn=false;return null;}
+    master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);}
+  if(AC.state==='suspended')AC.resume();
+  if(soundOn)startBGM();
+  return AC;
+}
+function tone(freq,delay=0,dur=.4,type='sine',vol=.12,slideTo=null){
+  if(!soundOn)return;const ac=audio();if(!ac)return;const t=ac.currentTime+delay;
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);
+}
+const PENTA=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,783.99,880,1046.5];
+function beamArpeggio(segs){
+  if(!soundOn)return;
+  const seen=new Set();let i=0;
+  segs.forEach(s=>{const k=s.x2+','+s.y2;if(seen.has(k)||i>14)return;seen.add(k);
+    tone(PENTA[Math.min(i,PENTA.length-1)],i*.045,.32,'triangle',.045);i++;});
+}
+function coreChime(mask){const base={1:261.63,2:329.63,4:392,3:440,6:493.88,5:523.25,7:659.25}[mask]||440;
+  tone(base,0,.8,'sine',.14);tone(base*2,.05,.6,'sine',.05);}
+function winChord(){[261.63,329.63,392,493.88,587.33,1046.5].forEach((f,i)=>tone(f,i*.09,1.4,'triangle',.11));}
+function failSound(){tone(220,0,.7,'sawtooth',.05,73.42);}
+/* ============ rendering ============ */
+const cv=$('board'),ctx=cv.getContext('2d');ctx.scale(2,2);
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const cx=v=>(v+.5)*CELL;
+let curTrace=null;
+function draw(now){
+  const L=LEVELS[li];
+  ctx.clearRect(0,0,700,700);
+  const bg=ctx.createRadialGradient(350,300,80,350,350,560);
+  bg.addColorStop(0,'#141433');bg.addColorStop(1,'#08081c');
+  ctx.fillStyle=bg;rr(0,0,700,700,18);ctx.fill();
+  /* cells */
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    ctx.fillStyle=(x+y)%2?'rgba(255,255,255,.045)':'rgba(255,255,255,.075)';
+    rr(x*CELL+4,y*CELL+4,CELL-8,CELL-8,15);ctx.fill();
+  }
+  /* blocks */
+  L.blocks.forEach(([x,y])=>{
+    ctx.fillStyle='#111827';rr(x*CELL+7,y*CELL+7,CELL-14,CELL-14,13);ctx.fill();
+    ctx.strokeStyle='rgba(100,116,139,.55)';ctx.lineWidth=2;ctx.stroke();
+    ctx.save();ctx.beginPath();rr(x*CELL+7,y*CELL+7,CELL-14,CELL-14,13);ctx.clip();
+    ctx.strokeStyle='rgba(100,116,139,.35)';ctx.lineWidth=5;
+    for(let i=-2;i<5;i++){ctx.beginPath();ctx.moveTo(x*CELL+i*26,y*CELL+100);ctx.lineTo(x*CELL+i*26+60,y*CELL);ctx.stroke();}
+    ctx.restore();
+  });
+  /* filters */
+  L.filters.forEach(([[x,y],mask])=>{
+    const c=MASK_COLOR[mask];
+    ctx.fillStyle=c+'2e';rr(x*CELL+12,y*CELL+12,CELL-24,CELL-24,14);ctx.fill();
+    ctx.strokeStyle=c;ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=c;ctx.font='800 17px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(MASK_NAME[mask].toUpperCase()+' FILTER',cx(x),cy(y)+34);
+    ctx.font='26px system-ui';ctx.fillText('▭',cx(x),cy(y)-8);
+  });
+  function cy(v){return(v+.5)*CELL;}
+  /* beams (additive, progressive reveal) */
+  if(curTrace){
+    const total=curTrace.segs.length;
+    const shown=reduced?total:Math.min(total,(now-beamStart)/38);
+    ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+    curTrace.segs.forEach((s,i)=>{
+      const frac=Math.max(0,Math.min(1,shown-i));if(frac<=0)return;
+      const x1=cx(s.x1),y1=cy(s.y1);
+      let x2=cx(s.x2),y2=cy(s.y2);
+      x2=x1+(x2-x1)*frac;y2=y1+(y2-y1)*frac;
+      const c=MASK_COLOR[s.mask];
+      ctx.strokeStyle=c;ctx.globalAlpha=.20;ctx.lineWidth=17;
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+      ctx.globalAlpha=.55;ctx.lineWidth=7;
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+      ctx.globalAlpha=.95;ctx.strokeStyle=s.mask===7?'#ffffff':c;ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+      /* travelling pulse dot */
+      if(!reduced&&frac===1){
+        const ph=((now/620)+i*.13)%1;
+        ctx.globalAlpha=.9;ctx.fillStyle='#fff';
+        ctx.beginPath();ctx.arc(x1+(cx(s.x2)-x1)*ph,y1+(cy(s.y2)-y1)*ph,3.2,0,7);ctx.fill();
+      }
+    });
+    ctx.restore();ctx.globalAlpha=1;
+  }
+  /* source */
+  const[sx,sy]=L.source,sp=1+Math.sin(now/300)*.07;
+  ctx.save();ctx.translate(cx(sx),cy(sy));ctx.scale(sp,sp);
+  const sg=ctx.createRadialGradient(0,0,2,0,0,34);
+  sg.addColorStop(0,'#fffbe6');sg.addColorStop(.45,'#fde68a');sg.addColorStop(1,'rgba(245,158,11,0)');
+  ctx.fillStyle=sg;ctx.beginPath();ctx.arc(0,0,34,0,7);ctx.fill();
+  ctx.fillStyle='#fff7d6';ctx.beginPath();ctx.arc(0,0,13,0,7);ctx.fill();
+  ctx.strokeStyle='#fbbf24';ctx.lineWidth=3;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4+now/2400;
+    ctx.beginPath();ctx.moveTo(Math.cos(a)*19,Math.sin(a)*19);ctx.lineTo(Math.cos(a)*27,Math.sin(a)*27);ctx.stroke();}
+  ctx.restore();
+  /* splitters */
+  L.splitters.forEach(([x,y])=>{
+    ctx.save();ctx.translate(cx(x),cy(y));
+    const g=ctx.createLinearGradient(-30,26,30,-26);
+    g.addColorStop(0,'rgba(103,232,249,.75)');g.addColorStop(.5,'rgba(167,139,250,.55)');g.addColorStop(1,'rgba(244,114,182,.75)');
+    ctx.fillStyle=g;ctx.strokeStyle='#e0e7ff';ctx.lineWidth=2.5;ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(0,-32);ctx.lineTo(30,24);ctx.lineTo(-30,24);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.35)';
+    ctx.beginPath();ctx.moveTo(0,-32);ctx.lineTo(12,24);ctx.lineTo(-30,24);ctx.closePath();ctx.fill();
+    ctx.restore();
+  });
+  /* cores */
+  L.cores.forEach((c,i)=>{
+    const[x,y,mask]=c,col=MASK_COLOR[mask],lit=curTrace&&curTrace.lit[i];
+    const s=(lit?25+Math.sin(now/180)*2.5:21);
+    ctx.save();ctx.translate(cx(x),cy(y));
+    if(lit){ctx.shadowColor=col;ctx.shadowBlur=34;}
+    ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*.72,0);ctx.lineTo(0,s);ctx.lineTo(-s*.72,0);ctx.closePath();
+    ctx.fillStyle=lit?col:'rgba(10,10,30,.72)';ctx.fill();
+    ctx.shadowBlur=0;ctx.strokeStyle=col;ctx.lineWidth=3;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(0,s);ctx.moveTo(-s*.72,0);ctx.lineTo(s*.72,0);
+    ctx.strokeStyle=lit?'rgba(255,255,255,.75)':col+'88';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle=lit?col:'#94a3b8';ctx.font='800 14px system-ui';ctx.textAlign='center';
+    ctx.fillText(MASK_NAME[mask].toUpperCase(),cx(x),cy(y)+42);
+  });
+  /* mirrors */
+  L.mirrors.forEach(m=>{
+    const[x,y,,locked]=m,k=x+','+y;
+    let ang=orients[k]==='/'?-45:45;
+    const an=mirrorAnim[k];
+    if(an){const t=Math.min(1,(now-an.t0)/190),e=1-Math.pow(1-t,3);ang=an.from+(an.to-an.from)*e;
+      if(t>=1)delete mirrorAnim[k];}
+    const isHint=hintCell===k&&now<hintUntil;
+    const isTut=li===0&&movesUsed===0&&x===4&&y===3&&started;
+    if(isHint||isTut){
+      const r=40+Math.sin(now/160)*6;
+      ctx.strokeStyle=isHint?'#e879f9':'#67e8f9';ctx.lineWidth=3.5;
+      ctx.beginPath();ctx.arc(cx(x),cy(y),r,0,7);ctx.stroke();
+    }
+    ctx.save();ctx.translate(cx(x),cy(y));ctx.rotate(ang*Math.PI/180);
+    ctx.shadowColor=locked?'#fbbf24':'#67e8f9';ctx.shadowBlur=16;
+    const g=ctx.createLinearGradient(-34,0,34,0);
+    if(locked){g.addColorStop(0,'#92400e');g.addColorStop(.5,'#fde68a');g.addColorStop(1,'#b45309');}
+    else{g.addColorStop(0,'rgba(103,232,249,.25)');g.addColorStop(.5,'#e0fbff');g.addColorStop(1,'rgba(232,121,249,.35)');}
+    ctx.fillStyle=g;rr(-36,-7,72,14,7);ctx.fill();
+    ctx.shadowBlur=0;ctx.strokeStyle=locked?'#fbbf24':'rgba(224,242,254,.9)';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=locked?'#78350f':'#155e75';
+    ctx.beginPath();ctx.arc(-36,0,6,0,7);ctx.arc(36,0,6,0,7);ctx.fill();
+    ctx.restore();
+    if(locked){ctx.fillStyle='#fbbf24';ctx.font='15px system-ui';ctx.textAlign='center';
+      ctx.fillText('🔒',cx(x)+30,cy(y)-28);}
+  });
+  /* ripples + particles */
+  ripples=ripples.filter(r=>now-r.t0<650);
+  ripples.forEach(r=>{const t=(now-r.t0)/650;
+    ctx.strokeStyle=r.color;ctx.globalAlpha=1-t;ctx.lineWidth=3.5*(1-t)+1;
+    ctx.beginPath();ctx.arc(r.x,r.y,14+t*62,0,7);ctx.stroke();ctx.globalAlpha=1;});
+  particles=particles.filter(p=>now-p.t0<p.life);
+  particles.forEach(p=>{const t=(now-p.t0)/p.life;
+    ctx.globalAlpha=1-t;ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x+p.vx*t*90,p.y+p.vy*t*90-26*t,3.4*(1-t)+1,0,7);ctx.fill();ctx.globalAlpha=1;});
+  requestAnimationFrame(draw);
+}
+function burst(x,y,color,n=16){
+  if(reduced)return;
+  ripples.push({x:cx(x),y:(y+.5)*CELL,color,t0:performance.now()});
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=.4+Math.random()*1.1;
+    particles.push({x:cx(x),y:(y+.5)*CELL,vx:Math.cos(a)*v,vy:Math.sin(a)*v,color,t0:performance.now(),life:650+Math.random()*500});}
+}
+/* ============ game flow ============ */
+function toast(t){$('toast').innerHTML=t;}
+function totalStars(){return Object.values(progress.stars).reduce((a,b)=>a+b,0);}
+function refreshHUD(){
+  const L=LEVELS[li],lit=curTrace?curTrace.lit.filter(Boolean).length:0;
+  $('lvlname').textContent='Level '+(li+1)+' / '+LEVELS.length+' · '+L.name+' · par '+L.par;
+  $('cores').textContent=lit+'/'+L.cores.length;
+  const left=L.limit+(boostUsed?3:0)-movesUsed;
+  $('moves').textContent=left;
+  $('movesPill').classList.toggle('warn',left<=2&&!won);
+  $('starsTot').textContent='★ '+totalStars()+'/24';
+}
+function load(i,announce=true){
+  li=i;won=false;movesUsed=0;hintUsed=false;boostUsed=false;undoStack=[];hintCell=null;
+  orients={};LEVELS[i].mirrors.forEach(m=>orients[m[0]+','+m[1]]=m[2]);
+  curTrace=trace(LEVELS[i],orients);prevLit=curTrace.lit.slice();
+  beamStart=performance.now();
+  if(announce)toast('<b>'+LEVELS[i].name+'.</b>&nbsp;'+LEVELS[i].sub);
+  refreshHUD();
+}
+function afterChange(sound=true){
+  const L=LEVELS[li];
+  curTrace=trace(L,orients);beamStart=performance.now();
+  if(sound)beamArpeggio(curTrace.segs);
+  curTrace.lit.forEach((lit,i)=>{
+    if(lit&&!prevLit[i]){burst(L.cores[i][0],L.cores[i][1],MASK_COLOR[L.cores[i][2]]);
+      if(sound)setTimeout(()=>coreChime(L.cores[i][2]),260);}
+  });
+  prevLit=curTrace.lit.slice();
+  refreshHUD();
+  const litN=curTrace.lit.filter(Boolean).length,left=L.limit+(boostUsed?3:0)-movesUsed;
+  if(litN===L.cores.length&&!won){won=true;setTimeout(winLevel,650);return;}
+  if(left<=0&&!won){setTimeout(failLevel,650);return;}
+  toast(litN+' of '+L.cores.length+' core'+(L.cores.length>1?'s':'')+' awake · '+left+' move'+(left===1?'':'s')+' left'+(movesUsed<=L.par?' · still on par ★★★':'')+'.');
+}
+function flip(x,y){
+  if(!started||won)return;
+  const L=LEVELS[li],m=L.mirrors.find(m=>m[0]===x&&m[1]===y);
+  if(!m)return;
+  audio();
+  if(m[3]){toast('🔒 That gold prism is locked. Route around the anchor.');
+    tone(180,0,.18,'square',.05);return;}
+  const left=L.limit+(boostUsed?3:0)-movesUsed;
+  if(left<=0)return;
+  const k=x+','+y;
+  undoStack.push({k,prev:orients[k]});
+  const from=orients[k]==='/'?-45:45;
+  orients[k]=orients[k]==='/'?'\\':'/';
+  mirrorAnim[k]={from,to:from===-45?45:-45,t0:performance.now()};
+  movesUsed++;hintCell=null;
+  tone(1180,0,.14,'sine',.07,1760); /* glass tick */
+  burst(x,y,'#a5f3fc',6);
+  afterChange();
+}
+function undo(){
+  if(won)return;
+  const u=undoStack.pop();
+  if(!u){toast('Nothing to undo yet.');return;}
+  const[x,y]=u.k.split(',').map(Number);
+  const from=orients[u.k]==='/'?-45:45;
+  orients[u.k]=u.prev;movesUsed=Math.max(0,movesUsed-1);
+  mirrorAnim[u.k]={from,to:u.prev==='/'?-45:45,t0:performance.now()};
+  $('failOv').hidden=true;
+  tone(760,0,.16,'sine',.06,520);
+  afterChange();
+}
+function winLevel(){
+  const L=LEVELS[li];
+  let stars=movesUsed<=L.par?3:(movesUsed<=L.par+2?2:1);
+  if(hintUsed||boostUsed)stars=Math.min(stars,2);
+  if(boostUsed)stars=1;
+  progress.stars[li]=Math.max(progress.stars[li]||0,stars);
+  progress.unlocked=Math.max(progress.unlocked,Math.min(LEVELS.length,li+2));
+  save();refreshHUD();buildLevelGrid();
+  L.cores.forEach((c,i)=>setTimeout(()=>burst(c[0],c[1],MASK_COLOR[c[2]],22),i*130));
+  winChord();
+  const last=li===7;
+  $('winTitle').textContent=last?'🌈 WHITE REUNION — you did it!':'✨ Chord complete!';
+  $('winStars').innerHTML=[1,2,3].map(i=>'<span class="'+(i<=stars?'on':'')+'">★</span>').join('');
+  $('winStats').innerHTML=(last
+    ?'Every color split, crossed, filtered — and brought home to white.<br><b>Total: ★ '+totalStars()+' / 24</b>'+(totalStars()===24?' · a perfect spectrum! 🏆':' · replay levels to chase 3 stars.')
+    :'Solved in <b>'+movesUsed+' moves</b> (par '+L.par+')'+(hintUsed?' · hint used':'')+'.<br>'+(stars<3?'Replay it cleaner for '+(stars+1)+' stars.':'A perfect spectrum. ★★★'));
+  $('nextBtn').textContent=last?'↻ Play again':'Next light →';
+  $('winOv').hidden=false;
+}
+function failLevel(){
+  failSound();
+  $('wrap').classList.remove('shake');void $('wrap').offsetWidth;$('wrap').classList.add('shake');
+  const lit=curTrace.lit.filter(Boolean).length;
+  $('failStats').innerHTML='Out of moves with '+lit+' of '+LEVELS[li].cores.length+' cores awake.<br>The light remembers the way — undo, retry, or take +3 moves (1 star).';
+  $('failBoostBtn').style.display=boostUsed?'none':'';
+  $('failOv').hidden=false;
+}
+/* ============ input / UI ============ */
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect();
+  const x=Math.floor((e.clientX-r.left)/r.width*N),y=Math.floor((e.clientY-r.top)/r.height*N);
+  if(x>=0&&x<N&&y>=0&&y<N)flip(x,y);
+});
+function buildLevelGrid(){
+  const g=$('lvlGrid');g.innerHTML='';
+  LEVELS.forEach((L,i)=>{
+    const b=document.createElement('button');
+    const locked=i+1>progress.unlocked;
+    b.className='lvlBtn'+(locked?' locked':'');
+    const st=progress.stars[i]||0;
+    b.innerHTML='<b>'+(locked?'🔒':(i+1))+'</b>'+L.name+'<br><span class="st">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span>';
+    b.onclick=()=>{if(locked){toast('Finish the previous level to unlock '+L.name+'.');return;}
+      audio();started=true;$('titleOv').hidden=true;load(i);};
+    g.appendChild(b);
+  });
+  $('titleStars').textContent='12 levels · about 12 minutes · headphones recommended 🎧'+(totalStars()?' · ★ '+totalStars()+'/'+(LEVELS.length*3)+' so far':'');
+  $('beginBtn').textContent=totalStars()?'▶ Continue':'▶ Begin';
+}
+$('beginBtn').onclick=()=>{audio();started=true;$('titleOv').hidden=true;
+  const next=Math.min(LEVELS.length-1,Math.max(0,progress.unlocked-1));
+  load(progress.stars[next]&&next<LEVELS.length-1?next+1:next);};
+$('titleHowBtn').onclick=()=>{$('howOv').hidden=false;};
+$('howBtn').onclick=()=>{$('howOv').hidden=false;};
+$('howCloseBtn').onclick=()=>{$('howOv').hidden=true;};
+$('levelsBtn').onclick=()=>{buildLevelGrid();$('titleOv').hidden=false;};
+$('winLevelsBtn').onclick=()=>{$('winOv').hidden=true;buildLevelGrid();$('titleOv').hidden=false;};
+$('nextBtn').onclick=()=>{$('winOv').hidden=true;load(li===7?0:li+1);};
+$('replayBtn').onclick=()=>{$('winOv').hidden=true;load(li);};
+$('resetBtn').onclick=()=>{audio();load(li);tone(520,0,.2,'triangle',.06);};
+$('undoBtn').onclick=()=>{audio();undo();};
+$('failUndoBtn').onclick=()=>{audio();undo();};
+$('failRetryBtn').onclick=()=>{$('failOv').hidden=true;load(li);};
+$('failBoostBtn').onclick=()=>{boostUsed=true;$('failOv').hidden=true;refreshHUD();
+  toast('✦ +3 moves granted. Bring the colors home.');tone(880,0,.3,'triangle',.09);};
+$('hintBtn').onclick=()=>{
+  audio();if(won)return;
+  const sol=solveFrom(LEVELS[li],orients);
+  if(!sol){toast('No path from here — undo a flip or reset.');return;}
+  if(sol.n===0){toast('Every core is already awake!');return;}
+  const idx=sol.flips.findIndex((k,i)=>sol.bits>>i&1);
+  hintCell=sol.flips[idx];hintUntil=performance.now()+3200;hintUsed=true;
+  const[x,y]=hintCell.split(',').map(Number);
+  burst(x,y,'#e879f9',10);tone(1568,0,.35,'sine',.08);
+  toast('✦ The pulse suggests flipping the glowing prism. ('+sol.n+' flip'+(sol.n>1?'s':'')+' from a solution)');
+};
+$('soundBtn').onclick=e=>{soundOn=!soundOn;e.target.textContent='Sound: '+(soundOn?'on':'off');
+  if(master)master.gain.value=soundOn?.9:0;if(soundOn)audio();};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('howOv').hidden=true;return;}
+  if(!started||!$('titleOv').hidden)return;
+  const k=e.key.toLowerCase();
+  if(k==='u')undo();else if(k==='r')load(li);else if(k==='h')$('hintBtn').click();
+  else if(k==='m')$('soundBtn').click();
+});
+load(0,false);buildLevelGrid();refreshHUD();
+requestAnimationFrame(draw);
+</script></body></html>
